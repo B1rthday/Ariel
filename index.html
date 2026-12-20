@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>a tiny little book for ariel</title>
+<meta name="claude:search" content="A small interactive digital birthday book made for Ariel's 15th birthday. The reader clicks through a cover and six pages with a realistic page-turn animation, warm handmade paper styling, handwritten and serif typography, hidden clickable scraps and doodles, a short whimsical story page, and a secret page, ending on a quiet closing message. Resembles a personal keepsake or birthday zine rather than a generic card.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,500;0,600;1,400&family=Caveat:wght@500;700&display=swap');
+
+:root{
+  color-scheme: light;
+  --paper:      #f2e9d8;
+  --paper-dark: #e6d8b9;
+  --paper-edge: #d9c89f;
+  --ink:        #3a3027;
+  --ink-pale:   #8a7a65;
+  --accent:     #a8503d;
+  --tape:       #e9dcb2;
+  --serif:      'Source Serif 4', Georgia, serif;
+  --hand:       'Caveat', cursive;
+}
+
+*{ box-sizing: border-box; }
+
+html, body{ margin:0; padding:0; min-height:100%; height:100%; }
+html{ scroll-padding-top: env(safe-area-inset-top, 0px); }
+body{
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+body{
+  background: var(--paper-edge);
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(0,0,0,0.025) 0, transparent 2px),
+    radial-gradient(circle at 70% 60%, rgba(0,0,0,0.02) 0, transparent 2px),
+    radial-gradient(circle at 40% 85%, rgba(0,0,0,0.025) 0, transparent 2px);
+  background-size: 140px 140px, 190px 190px, 160px 160px;
+  font-family: var(--serif);
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.hand{ font-family: var(--hand); color: var(--accent); line-height: 1.3; }
+
+/* ---------- desk / book shell ---------- */
+.desk{
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 14px;
+}
+
+.book{
+  position: relative;
+  width: min(600px, 100%);
+  min-height: 580px;
+  background: var(--paper);
+  padding: 50px 42px 60px;
+  display: flex;
+  flex-direction: column;
+
+  /* irregular paper edge via clip-path, not a border-radius */
+  clip-path: polygon(
+    0.6% 1.2%, 18% 0%, 41% 0.8%, 63% 0%, 86% 0.5%, 99.5% 0%,
+    100% 18%, 99.4% 44%, 100% 70%, 99.6% 100%,
+    76% 99.4%, 52% 100%, 29% 99.3%, 9% 100%, 0% 99.1%,
+    0.4% 76%, 0% 50%, 0.5% 25%
+  );
+  box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 18px 34px -20px rgba(58,48,39,0.35);
+}
+
+@media (max-width: 540px){
+  .book{ padding: 38px 22px 50px; min-height: 520px; }
+}
+
+/* ---------- page chrome ---------- */
+.chrome{
+  position: absolute;
+  bottom: 16px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+.pagebtn{
+  background: none;
+  border: none;
+  font-family: var(--hand);
+  font-size: 1.15rem;
+  color: var(--ink-pale);
+  cursor: pointer;
+  padding: 2px 4px;
+  transition: color 0.15s ease;
+}
+.pagebtn:hover{ color: var(--accent); }
+.pagebtn:disabled{ opacity: 0.3; cursor: default; }
+.pagebtn:disabled:hover{ color: var(--ink-pale); }
+.pagenum{
+  font-family: var(--hand);
+  font-size: 1rem;
+  color: var(--ink-pale);
+}
+.pagebtn:focus-visible, .btn-plain:focus-visible, .scrap:focus-visible,
+.secret-obj:focus-visible, .corner-dot:focus-visible, .ink-dot:focus-visible{
+  outline: 1px dashed var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---------- leaves (pages) ---------- */
+.leaf{
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  position: relative;
+  padding-bottom: 20px;
+}
+.leaf.active{ display: flex; animation: pageSettle 0.4s ease; }
+
+@keyframes pageSettle{
+  from{ opacity: 0; transform: translateX(8px) rotate(0.3deg); }
+  to{ opacity: 1; transform: translateX(0) rotate(0deg); }
+}
+
+.leaf p{
+  font-size: 1.03rem;
+  line-height: 1.68;
+  color: var(--ink);
+  margin: 0 0 14px;
+  max-width: 48ch;
+}
+
+.margin-tag{
+  font-family: var(--hand);
+  font-size: 1.3rem;
+  color: var(--ink-pale);
+  margin: 0 0 6px;
+  transform: rotate(-2deg);
+}
+.margin-tag-right{ align-self: flex-end; transform: rotate(2deg); }
+.margin-tag-light{ color: #b3a690; }
+
+/* ---------- doodles (shared) ---------- */
+.doodle{ color: var(--ink-pale); display: block; }
+
+/* ---------- COVER ---------- */
+.cover{ align-items: center; justify-content: center; text-align: center; flex: 1; }
+.cover-inner{ display: flex; flex-direction: column; align-items: center; }
+.stamp{
+  font-family: var(--hand);
+  font-size: 0.95rem;
+  color: var(--ink-pale);
+  margin-bottom: 22px;
+  transform: rotate(-1deg);
+}
+.cover-title{
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(1.7rem, 7vw, 2.15rem);
+  line-height: 1.3;
+  color: var(--ink);
+  margin: 0 0 20px;
+}
+.hand-note{
+  font-size: 1.35rem;
+  margin-bottom: 26px;
+}
+.note-rotate-a{ transform: rotate(-1.4deg); }
+.doodle-swirl{ width: 70px; height: 34px; margin-bottom: 30px; }
+.btn-plain{
+  font-family: var(--serif);
+  font-size: 0.98rem;
+  color: var(--ink);
+  background: none;
+  border: none;
+  border-bottom: 1.5px solid var(--ink);
+  padding: 2px 2px 4px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+.btn-plain:hover{ color: var(--accent); border-color: var(--accent); transform: translateX(2px); }
+.arrow{ display:inline-block; }
+
+/* ---------- PAGE 1 ---------- */
+.page1{ padding-top: 6px; }
+.opener{
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.25rem;
+  color: var(--ink);
+  margin-bottom: 20px;
+}
+.doodle-underline{ width: 150px; height: 8px; margin: 4px 0 18px; }
+.hand-margin{ font-size: 1.25rem; }
+.margin-rotate-a{ transform: rotate(-1.2deg); align-self: flex-start; margin-top: 8px; }
+.ink-dot{
+  position: absolute;
+  bottom: 6px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 46% 54% 58% 42% / 52% 46% 54% 48%;
+  background: var(--ink);
+  border: none;
+  cursor: pointer;
+  transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+}
+.ink-dot:hover{ transform: scale(1.1) rotate(-6deg); }
+.ink-dot.poked{ animation: inkPoke 0.5s ease; }
+@keyframes inkPoke{
+  0%{ transform: scale(1); }
+  40%{ transform: scale(1.25, 0.7) rotate(-8deg); }
+  70%{ transform: scale(0.9, 1.08); }
+  100%{ transform: scale(1); }
+}
+
+/* ---------- PAGE 2 ---------- */
+.page2{ position: relative; padding-top: 10px; }
+.bookmark-ribbon{
+  position: absolute;
+  top: -50px;
+  left: 36px;
+  width: 22px;
+  height: 70px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 80%, 50% 62%, 0 80%);
+  transform: rotate(-3deg);
+  opacity: 0.85;
+}
+.scrap-note{
+  align-self: flex-end;
+  background: var(--paper-dark);
+  padding: 10px 16px;
+  margin-bottom: 18px;
+  transform: rotate(2deg);
+  box-shadow: 1px 2px 5px rgba(58,48,39,0.12);
+  max-width: 220px;
+}
+.note-floating p{ margin: 0; font-size: 1.15rem; }
+.p2-lead{ font-style: italic; color: var(--ink-pale); }
+.hand-sign{ font-size: 1.25rem; margin-top: 6px; }
+.sign-rotate{ transform: rotate(-1deg); }
+
+/* ---------- PAGE 3 — paper scraps ---------- */
+.page3{ padding-top: 6px; }
+.p3-lead{ margin-bottom: 26px; }
+.scrap-field{
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.scrap{
+  position: relative;
+  background: var(--paper-dark);
+  border: none;
+  padding: 12px 14px;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  box-shadow: 1px 3px 6px rgba(58,48,39,0.15);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.scrap:hover{ box-shadow: 2px 5px 10px rgba(58,48,39,0.22); }
+.scrap-label{
+  display: block;
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+.scrap-content{
+  display: block;
+  font-family: var(--serif);
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: var(--ink);
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 0.35s ease, opacity 0.3s ease, margin 0.3s ease;
+}
+.scrap.open .scrap-content{ max-height: 220px; opacity: 1; margin-top: 8px; }
+.scrap.open{ background: var(--paper); }
+
+.scrap-a{ transform: rotate(-2deg); }
+.scrap-b{ transform: rotate(2deg); }
+.scrap-c{ transform: rotate(1deg); }
+.scrap-d{ transform: rotate(-2deg); }
+.scrap-e{ transform: rotate(2deg); }
+.scrap-f{ transform: rotate(-1deg); }
+
+.scrap-a.open, .scrap-c.open, .scrap-e.open{ transform: rotate(-1deg) scale(1.02); }
+.scrap-b.open, .scrap-d.open, .scrap-f.open{ transform: rotate(1deg) scale(1.02); }
+
+@media (max-width: 420px){
+  .scrap-field{ grid-template-columns: 1fr; }
+  .scrap{ transform: none !important; }
+}
+
+/* ---------- PAGE 4 — story ---------- */
+.page4{ padding-top: 4px; }
+.chapter-mark{
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.chapter-num{
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.6rem;
+  color: var(--ink-pale);
+}
+.chapter-note{ font-size: 1.1rem; }
+.story-col{ max-height: 60vh; overflow-y: auto; padding-right: 8px; }
+.story-col::-webkit-scrollbar{ width: 5px; }
+.story-col::-webkit-scrollbar-thumb{ background: var(--paper-edge); }
+.story-first .dropcap{
+  float: left;
+  font-family: var(--serif);
+  font-size: 3.1rem;
+  line-height: 0.82;
+  padding: 4px 6px 0 0;
+  color: var(--ink);
+}
+.story-col em{ font-style: italic; color: var(--accent); }
+.story-quote{
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.08rem;
+  padding-left: 14px;
+  border-left: 2px solid var(--accent);
+  color: var(--ink-pale);
+  margin: 18px 0;
+}
+.doodle-small-star{
+  position: absolute;
+  bottom: 14px;
+  right: 16px;
+  width: 20px;
+  height: 20px;
+  color: var(--paper-edge);
+  transform: rotate(-8deg);
+}
+
+/* ---------- PAGE 5 — secret ---------- */
+.page5{
+  background: var(--paper-dark);
+  margin: -50px -42px -60px;
+  padding: 50px 42px 60px;
+  flex: 1;
+}
+@media (max-width: 540px){ .page5{ margin: -38px -22px -50px; padding: 38px 22px 50px; } }
+.secret-lead{ font-style: italic; color: var(--ink-pale); margin-bottom: 6px; }
+.secret-sub{ font-size: 0.92rem; color: var(--ink-pale); margin-bottom: 30px; }
+.secret-field{
+  position: relative;
+  height: 140px;
+  margin-bottom: 20px;
+}
+.secret-obj{
+  position: absolute;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+}
+.secret-star{
+  top: 8px; left: 10%;
+  width: 34px; height: 34px;
+  color: var(--accent);
+  transform: rotate(-6deg);
+  transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+}
+.secret-star svg{ width: 100%; height: 100%; }
+.secret-star:hover{ transform: rotate(10deg) scale(1.15); }
+
+.secret-bookmark{
+  top: -14px; left: 45%;
+  width: 20px; height: 64px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 78%, 50% 60%, 0 78%);
+  opacity: 0.8;
+  transition: transform 0.25s ease;
+}
+.secret-bookmark:hover{ transform: translateY(6px) rotate(3deg); }
+
+.secret-scribble{
+  top: 50px; left: 68%;
+  width: 60px; height: 36px;
+  color: var(--ink-pale);
+  transition: transform 0.25s ease;
+}
+.secret-scribble svg{ width: 100%; height: 100%; }
+.secret-scribble:hover{ transform: scale(1.1) rotate(-4deg); color: var(--accent); }
+
+.secret-msg{
+  min-height: 50px;
+  font-size: 1.2rem;
+  max-width: 40ch;
+}
+.secret-exit-row{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 40px;
+}
+.btn-secret-prev{ font-size: 0.92rem; color: var(--ink-pale); border-color: var(--ink-pale); }
+.btn-secret-next{ font-size: 0.92rem; }
+@media (max-width: 420px){
+  .secret-exit-row{ flex-direction: column; align-items: flex-start; gap: 14px; }
+}
+.corner-dot{
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ink-pale);
+  border: none;
+  opacity: 0.3;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.corner-dot:hover{ opacity: 0.8; transform: scale(1.4); }
+
+/* ---------- FINAL PAGE ---------- */
+.page6{
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding-top: 4px;
+  min-height: 420px;
+}
+.final-wrap{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  margin: auto;
+  max-width: 380px;
+}
+.final-msg-quiet{
+  font-family: var(--hand);
+  color: var(--ink);
+  font-size: 1.7rem;
+  line-height: 1.55;
+  letter-spacing: 0.2px;
+}
+.doodle-final{
+  width: 90px;
+  height: auto;
+  color: var(--ink-pale);
+  opacity: 0.6;
+}
+.btn-close{ align-self: center; margin-top: 18px; }
+
+.closing-overlay{
+  position: fixed;
+  inset: 0;
+  background: rgba(58,48,39,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+  z-index: 50;
+  padding: 24px;
+  text-align: center;
+}
+.closing-overlay.show{ opacity: 1; pointer-events: auto; }
+.closing-text{
+  font-family: var(--hand);
+  color: var(--paper);
+  font-size: 1.5rem;
+  line-height: 1.4;
+}
+
+</style>
+</head>
+<body>
+
+<main class="desk">
+
+  <div class="book" id="book">
+
+    <div class="chrome" id="chrome">
+      <button class="pagebtn" id="prevBtn" aria-label="previous page">prev</button>
+      <span class="pagenum" id="pagenum">pg. 1</span>
+      <button class="pagebtn" id="nextBtn" aria-label="next page">next</button>
+    </div>
+
+    <!-- COVER -->
+    <section class="leaf cover active" data-index="0">
+      <div class="cover-inner">
+        <p class="stamp">ok so. I know I already said happy birthday on discord</p>
+        <h1 class="cover-title">A tiny little book<br/>for Ariel</h1>
+        <p class="hand hand-note note-rotate-a">but I said I will give you a small gift too so. here it is I guess</p>
+        <svg class="doodle doodle-swirl" viewBox="0 0 60 30" aria-hidden="true">
+          <path d="M2 20 Q 12 2, 22 15 T 45 10 T 58 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <button class="btn-plain" id="openBtn">open it <span class="arrow">→</span></button>
+      </div>
+    </section>
+
+    <!-- PAGE 1 -->
+    <section class="leaf page1" data-index="1">
+      <p class="margin-tag">one.</p>
+      <p class="opener">okay ariel,<br/>hear me out...</p>
+      <p>a website. for your birthday. I don't totally know why I decided this instead of just. a gift card or something. but ik that u like random little articles and weird online books so I figured, fine, I'll make one of those lol</p>
+      <p>except mine doesn't have an author bio or anything at the bottom. just me</p>
+      <svg class="doodle doodle-underline" viewBox="0 0 160 10" aria-hidden="true">
+        <path d="M2 6 Q 40 2, 80 6 T 158 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <p class="hand hand-margin margin-rotate-a">Seemed like a good idea :D </p>
+      <button class="ink-dot" id="inkblot1" aria-label="poke the ink dot"></button>
+    </section>
+
+    <!-- PAGE 2 -->
+    <section class="leaf page2" data-index="2">
+      <div class="bookmark-ribbon" aria-hidden="true"></div>
+      <p class="margin-tag margin-tag-right">two.</p>
+      <div class="scrap-note note-floating">
+        <p class="hand">Really sorry for late wish...</p>
+      </div>
+      <p class="p2-lead">ok but actually —</p>
+      <p>15 is kind of a lot?? jk lol. anyway I hope it's a good year ahead not just an ok one, an actually good one</p>
+      <p>and I'm really glad we're friends. that's it.. Thanks a lot !!!</p>
+      <p class="hand hand-sign sign-rotate">wait that was shorter than I thought it'd be. ok good, moving on</p>
+    </section>
+
+    <!-- PAGE 3 -->
+    <section class="leaf page3" data-index="3">
+      <p class="margin-tag">three.</p>
+      <p class="p3-lead">ok there's some loose scraps stuck in here too, go ahead</p>
+
+      <div class="scrap-field" id="scrapField">
+        <button class="scrap scrap-a" data-card="1">
+          <span class="scrap-label hand">click this</span>
+          <span class="scrap-content">🏆 achievement unlocked: being ariel , honestly a hard one to get !!!</span>
+        </button>
+
+        <button class="scrap scrap-b" data-card="2">
+          <span class="scrap-label hand">not this one though</span>
+          <span class="scrap-content">octopuses have three hearts btw. you've definitely got more than that , you are really kind and caring.</span>
+        </button>
+
+        <button class="scrap scrap-c" data-card="3">
+          <span class="scrap-label hand">ok one more</span>
+          <span class="scrap-content">Happy belated birthday !!! Once again sorry for late wishes... </span>
+        </button>
+
+        <button class="scrap scrap-d" data-card="4">
+          <span class="scrap-label hand">joke incoming</span>
+          <span class="scrap-content">why don't scientists trust atoms because they make up everything lolll, ok mb , sorry for that !</span>
+        </button>
+
+        <button class="scrap scrap-e" data-card="5">
+          <span class="scrap-label hand">real talk</span>
+          <span class="scrap-content">I really hope this year is the best year of your life , dont ever give up on your dreams.</span>
+        </button>
+
+        <button class="scrap scrap-f" data-card="6">
+          <span class="scrap-label hand">??</span>
+          <span class="scrap-content">yeah there's no prize behind this one. you just clicked a button for nothing. happy birthday though</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- PAGE 4 - STORY -->
+    <section class="leaf page4" data-index="4">
+      <div class="chapter-mark">
+        <span class="chapter-num">iv</span>
+        <span class="hand chapter-note">(short one. mostly)</span>
+      </div>
+      <div class="story-col">
+        <p class="story-first"><span class="dropcap">A</span>riel found the book wedged at the very end of a shelf, in the part of the library that always smells like dust for no reason. No title on the spine. Kind of weird, but libraries are full of weird books nobody reads, so she didn't think much of it.</p>
+        <p>Then she opened it and the first page said <em>"hi, Ariel."</em></p>
+        <p>That was definitely not normal. She closed it. Looked around, nobody was watching, obviously, it's a library, people barely look at each other there. Opened it again anyway.</p>
+        <p><em>"yeah, you. don't look so surprised. you're the one who actually finishes books other people give up on, so it only made sense to write one that already knew that about you"</em></p>
+        <p>A normal person puts the book back at this point. Ariel is not, apparently, a normal person, because she just sat down right there on the floor and kept going. In her defense it's a pretty good book.</p>
+        <p>It didn't really have a plot. No twist, no moral, it just talked, the way someone talks when they haven't seen you in a while and somehow already know how your year's been going anyway.</p>
+        <p>Told her she was doing better than she gives herself credit for, which, same, everyone's like that apparently. Told her the people who matter to her think about her more than she realizes. Somewhere near the end the pages start doing this warm kind of glow thing — not scary, more like a window catching light right before it gets dark. And then it just ends, sort of. Last page says:</p>
+        <p class="story-quote">"go on then. you've got the rest of the year to get to. just wanted to say hi first"</p>
+        <p>She closed it carefully, the way you close something you're planning on keeping around. Went to find it again later and the shelf was just. books. Normal ones, with normal titles, like nothing happened.</p>
+        <p>She wasn't that bothered. Felt like the kind of thing that turns up again exactly when you need it to.</p>
+      </div>
+      <svg class="doodle doodle-small-star" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="currentColor"/>
+      </svg>
+    </section>
+
+    <!-- PAGE 5 - SECRET PAGE -->
+    <section class="leaf page5" data-index="5">
+      <p class="margin-tag margin-tag-light">??</p>
+      <p class="secret-lead">oh. you found this one</p>
+      <p class="secret-sub">didn't actually plan a whole page here but click around I guess, there's a couple things</p>
+
+      <div class="secret-field">
+        <button class="secret-obj secret-star" id="secretStar" aria-label="click the star">
+          <svg viewBox="0 0 24 24"><path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="currentColor"/></svg>
+        </button>
+        <button class="secret-obj secret-bookmark" id="secretBook" aria-label="tug the bookmark"></button>
+        <button class="secret-obj secret-scribble" id="secretCat" aria-label="poke the scribble doodle">
+          <svg viewBox="0 0 50 30"><path d="M3 20 Q10 3 18 18 Q24 28 30 12 Q36 0 46 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <p class="secret-msg hand" id="secretMsg">&nbsp;</p>
+
+      <button class="corner-dot" id="hiddenTiny" aria-label="a suspiciously small smudge"></button>
+
+      <div class="secret-exit-row">
+        <button class="btn-plain btn-secret-prev" id="secretPrevBtn"><span class="arrow">←</span> prev</button>
+        <button class="btn-plain btn-secret-next" id="secretNextBtn">next <span class="arrow">→</span></button>
+      </div>
+    </section>
+
+    <!-- FINAL PAGE -->
+    <section class="leaf page6" data-index="6">
+      <p class="margin-tag">the back.</p>
+
+      <div class="final-wrap">
+        <p class="final-msg-quiet">Sorryy, ik this isn't much 😭 but I hope you liked it.</p>
+        <svg class="doodle doodle-final" viewBox="0 0 60 20" aria-hidden="true">
+          <path d="M2 12 Q 16 2, 30 11 T 58 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <button class="btn-plain btn-close" id="closeBtn">close the book</button>
+
+      <div class="closing-overlay" id="closingOverlay">
+        <p class="closing-text">ok you actually read the whole thing<br/>that's kind of impressive honestly</p>
+      </div>
+    </section>
+
+  </div>
+
+</main>
+
+<script>
+(function () {
+  const leaves = Array.from(document.querySelectorAll('.leaf'));
+  const total = leaves.length;
+  let current = 0;
+
+  const progressEl = document.getElementById('pagenum');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const chrome = document.getElementById('chrome');
+  const openBtn = document.getElementById('openBtn');
+  const closeBtn = document.getElementById('closeBtn');
+  const closingOverlay = document.getElementById('closingOverlay');
+  const secretPrevBtn = document.getElementById('secretPrevBtn');
+  const secretNextBtn = document.getElementById('secretNextBtn');
+
+  function showPage(index) {
+    if (index < 0 || index >= total) return;
+    leaves[current].classList.remove('active');
+    current = index;
+    leaves[current].classList.add('active');
+    progressEl.textContent = `pg. ${current + 1}`;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+    // chrome hidden on cover for a cleaner first impression
+    chrome.style.visibility = current === 0 ? 'hidden' : 'visible';
+  }
+
+  prevBtn.addEventListener('click', () => showPage(current - 1));
+  nextBtn.addEventListener('click', () => showPage(current + 1));
+  openBtn.addEventListener('click', () => showPage(1));
+
+  // keyboard nav
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') showPage(current + 1);
+    if (e.key === 'ArrowLeft') showPage(current - 1);
+  });
+
+  // init
+  showPage(0);
+
+  // ---- page 1: inkblot poke ----
+  const inkblot = document.getElementById('inkblot1');
+  if (inkblot) {
+    inkblot.addEventListener('click', () => {
+      inkblot.classList.remove('poked');
+      void inkblot.offsetWidth; // restart animation
+      inkblot.classList.add('poked');
+    });
+  }
+
+  // ---- page 3: unfold paper scraps ----
+  document.querySelectorAll('.scrap').forEach((scrap) => {
+    scrap.addEventListener('click', () => {
+      scrap.classList.toggle('open');
+    });
+  });
+
+  // ---- page 5: secret page interactions ----
+  const secretMsg = document.getElementById('secretMsg');
+  const secretStar = document.getElementById('secretStar');
+  const secretBook = document.getElementById('secretBook');
+  const secretCat = document.getElementById('secretCat');
+  const hiddenTiny = document.getElementById('hiddenTiny');
+
+  const starMessages = [
+    "wish granted, you're appreciated, etc",
+    "yeah it's just a star. a proud one though",
+  ];
+  let starTap = 0;
+
+  if (secretStar) {
+    secretStar.addEventListener('click', () => {
+      secretMsg.textContent = starMessages[starTap % starMessages.length];
+      starTap++;
+    });
+  }
+  if (secretBook) {
+    secretBook.addEventListener('click', () => {
+      secretMsg.textContent = "that bookmark's from an actual book on my desk. it just ended up here somehow";
+    });
+  }
+  if (secretCat) {
+    secretCat.addEventListener('click', () => {
+      secretMsg.textContent = "drew that with my mouse. no I'm not redoing it";
+    });
+  }
+  if (hiddenTiny) {
+    hiddenTiny.addEventListener('click', () => {
+      secretMsg.textContent = "there's nothing there. I just wanted to see if you'd click it";
+    });
+  }
+
+  // ---- closing animation ----
+  function playClosing() {
+    closingOverlay.classList.add('show');
+    setTimeout(() => {
+      closingOverlay.classList.remove('show');
+    }, 3200);
+  }
+  if (closeBtn) {
+    closeBtn.addEventListener('click', playClosing);
+  }
+
+  // ---- secret page: prev / next ----
+  if (secretPrevBtn) {
+    secretPrevBtn.addEventListener('click', () => showPage(current - 1));
+  }
+  if (secretNextBtn) {
+    secretNextBtn.addEventListener('click', () => showPage(current + 1));
+  }
+})();
+
+</script>
+</body>
+</html>
